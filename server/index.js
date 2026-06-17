@@ -2,6 +2,7 @@ import express from "express";
 import { analyzeWithHaut, mapResults } from "./haut.js";
 import { SKIN_MAP } from "./skin-map.js";
 import { analyzeWithFacePP, mapFacePP } from "./faceapi.js";
+import { analyzeWithAWS, awsConfigured } from "./aws-face.js";
 
 const app = express();
 app.use(express.json({ limit: "12mb" }));
@@ -38,7 +39,8 @@ app.post("/api/face/analyze", async (req, res) => {
   const { image } = req.body || {};
   if (!image) return res.status(400).json({ error: "missing image" });
 
-  const useMock = process.env.FACE_MOCK === "1" || !process.env.FACEPP_API_KEY;
+  // Provider precedence: AWS Rekognition → Face++ → mock.
+  const useMock = process.env.FACE_MOCK === "1" || (!awsConfigured() && !process.env.FACEPP_API_KEY);
   try {
     if (useMock) {
       // plausible mock attributes (deterministic per request size)
@@ -51,15 +53,21 @@ app.post("/api/face/analyze", async (req, res) => {
       };
       return res.json({ provider: "mock", ...mapFacePP(attr) });
     }
-    const out = await analyzeWithFacePP(image);
-    return res.json({ provider: "facepp", ...out });
+    if (awsConfigured()) {
+      return res.json({ provider: "aws", ...(await analyzeWithAWS(image)) });
+    }
+    return res.json({ provider: "facepp", ...(await analyzeWithFacePP(image)) });
   } catch (err) {
     console.error("face analyze failed:", err.message);
     return res.status(502).json({ error: "face provider failed", detail: err.message });
   }
 });
 
-app.get("/api/health", (_req, res) => res.json({ ok: true, skinMock: !process.env.HAUT_API_KEY, faceMock: !process.env.FACEPP_API_KEY }));
+app.get("/api/health", (_req, res) => res.json({
+  ok: true,
+  skinMock: !process.env.HAUT_API_KEY,
+  faceProvider: awsConfigured() ? "aws" : process.env.FACEPP_API_KEY ? "facepp" : "mock",
+}));
 
 const port = process.env.PORT || 8787;
 app.listen(port, () => {
