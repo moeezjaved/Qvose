@@ -1,0 +1,25 @@
+# Render blueprint for the backend proxy (holds Face/Skin keys).
+# In Render: New → Blueprint → point at this repo. Set the secret env vars
+# in the dashboard (do NOT commit them).
+services:
+  - type: web
+    name: facelab-proxy
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: FRONTEND_ORIGIN
+        sync: false        # set to your Vercel URL, e.g. https://facelab.vercel.app
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_REGION
+        value: us-east-1
+      - key: HAUT_API_KEY
+        sync: false
+      - key: HAUT_COMPANY_ID
+        sync: false
+      - key: HAUT_DATASET_ID
+        sync: false

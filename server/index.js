@@ -1,10 +1,13 @@
 import express from "express";
+import cors from "cors";
 import { analyzeWithHaut, mapResults } from "./haut.js";
 import { SKIN_MAP } from "./skin-map.js";
 import { analyzeWithFacePP, mapFacePP } from "./faceapi.js";
 import { analyzeWithAWS, awsConfigured } from "./aws-face.js";
 
 const app = express();
+// Allow the deployed frontend origin (set FRONTEND_ORIGIN in prod); open in dev.
+app.use(cors({ origin: process.env.FRONTEND_ORIGIN || true }));
 app.use(express.json({ limit: "12mb" }));
 
 // Deterministic-ish mock so the full flow works before a real key is added.

@@ -1,4 +1,5 @@
 import type { FullReport, CategoryResult } from "../types";
+import { apiUrl } from "./api";
 
 export interface SkinValue {
   value: number;
@@ -21,7 +22,7 @@ function toDataURL(img: HTMLImageElement): string {
 
 // Sends the photo to our backend proxy (which holds the Haut.ai key).
 export async function analyzeSkin(img: HTMLImageElement): Promise<SkinResults> {
-  const res = await fetch("/api/skin/analyze", {
+  const res = await fetch(apiUrl("/api/skin/analyze"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ image: toDataURL(img) }),
